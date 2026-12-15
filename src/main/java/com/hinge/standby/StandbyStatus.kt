@@ -21,6 +21,7 @@ internal data class StandbyStatus(
     val lastReady: Long,
     val lastFile: Long,
     val loaded: Boolean,
+    val lastSystemWake: Long = 0L,
 )
 
 internal fun standbyRequest(): Intent =
@@ -43,6 +44,7 @@ internal fun standbyResult(code: Int, extras: Bundle?, hostVersion: Long): Stand
         active, extras.getBoolean("bound"), extras.getBoolean("scan"),
         extras.getBoolean("persistent"), extras.getBoolean("overlay"), extras.getBoolean("idle"),
         extras.getLong("lastWake"), extras.getLong("lastReady"), extras.getLong("lastFile"), loaded,
+        if (active && hostVersion == 243L) extras.getLong("lastSystemWake") else 0L,
     )
 }
 

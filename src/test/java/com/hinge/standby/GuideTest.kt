@@ -131,11 +131,11 @@ class GuideTest {
         val glass = GlassStore(RuntimeEnvironment.getApplication())
         compose.setContent {
             LucentTheme {
-                StandbyGuide(HostStatus(Compatibility.UNSUPPORTED, "3.7.1+243", 243), glass,
+                StandbyGuide(HostStatus(Compatibility.UNSUPPORTED, "3.8.1+244", 244), glass,
                     { error("unexpected settings") }, { error("unexpected launch") })
             }
         }
-        compose.onNodeWithText("暂不支持 Hinge 3.7.1+243").assertIsDisplayed()
+        compose.onNodeWithText("暂不支持 Hinge 3.8.1+244").assertIsDisplayed()
         compose.onNodeWithText("打开 Hinge").assertDoesNotExist()
         compose.onNodeWithText("指南").performClick()
         compose.onNodeWithText("打开 Hinge 应用信息", substring = true).assertHasNoClickAction()
@@ -212,7 +212,29 @@ class GuideTest {
         assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 240))
         assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 241))
         assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 242))
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 243))
+        extras.putBoolean("loaded", true)
+        extras.putBoolean("active", true)
+        extras.putLong("lastSystemWake", 500L)
+        assertEquals(active.copy(lastSystemWake = 500L), standbyResult(Activity.RESULT_OK, extras, 243))
+        assertEquals(active, standbyResult(Activity.RESULT_OK, extras, 242))
+        assertNull(standbyResult(Activity.RESULT_OK, extras, 244))
+    }
+
+    @Test fun systemWakeNeedsAnActualDeliveryBeforeReportingSuccess() {
+        val glass = GlassStore(RuntimeEnvironment.getApplication())
+        val state = StandbyStatus(true, true, true, false, false, true, 0, 0, 0, loaded = true)
+        val host = mutableStateOf(HostStatus(Compatibility.READY, "3.8.0+243", 243, snapshot = state))
+        compose.setContent {
+            LucentTheme(LucentStyle(glass = false)) { StandbyGuide(host.value, glass, {}, {}) }
+        }
+        compose.onNodeWithText("已授权，等待系统事件").assertIsDisplayed()
+        compose.onNodeWithText("模块已生效").assertDoesNotExist()
+        compose.runOnIdle { host.value = host.value.copy(snapshot = state.copy(lastSystemWake = 500L)) }
+        compose.onNodeWithText("已收到系统唤醒").assertIsDisplayed()
+        compose.onNodeWithText("指南").performClick()
+        compose.onNodeWithText("先确认系统框架已加载").assertIsDisplayed()
+        compose.onNodeWithText("1　Hinge 和系统框架").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("只需重启 Hinge 进程").assertDoesNotExist()
     }
 
     @Test fun refreshWithoutAReplyDoesNotInferActivationOrLaunchTheHost() {

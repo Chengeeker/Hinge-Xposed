@@ -49,6 +49,7 @@ internal data class HostStatus(
     val snapshot: StandbyStatus? = null,
 ) {
     val hasStatusPanel get() = state == Compatibility.READY && StandbyPolicy.usesHostBridge(versionCode)
+    val systemWake get() = state == Compatibility.READY && versionCode == 243L
     val hasModuleSwitch get() = hasStatusPanel && StandbyPolicy.hasModuleSwitch(versionCode)
 }
 
@@ -204,7 +205,7 @@ private fun StatusPage(host: HostStatus, onRefresh: () -> Unit, onLaunch: () -> 
             Compatibility.READY -> LucentRow("Hinge ${host.version} · 版本兼容",
                 "此版本只支持恢复蓝牙监听和释放空闲多播锁。请按指南第 3 步确认是否加载。", Icons.Outlined.Info)
             Compatibility.MISSING -> LucentRow("未找到 Hinge",
-                "请先在同一用户空间安装原签名 Hinge。建议使用 3.7.0+242。", Icons.Outlined.Info)
+                "请先在同一用户空间安装原签名 Hinge。系统增强需 3.8.0+243。", Icons.Outlined.Info)
             Compatibility.UNTRUSTED -> LucentRow("无法确认 Hinge 签名",
                 "助手不会查询状态或打开该应用。请核对安装来源。", Icons.Outlined.Warning)
             Compatibility.UNSUPPORTED -> LucentRow("暂不支持 Hinge ${host.version}",
@@ -226,20 +227,25 @@ private fun StatusPage(host: HostStatus, onRefresh: () -> Unit, onLaunch: () -> 
 private fun SetupGuide(host: HostStatus, onSettings: () -> Unit, onLaunch: () -> Unit) {
     val compatible = host.state == Compatibility.READY
     val colors = MaterialTheme.colorScheme
-    Text("只需重启 Hinge 进程", Modifier.padding(horizontal = 16.dp).semantics { heading() },
+    Text(if (host.systemWake) "先确认系统框架已加载" else "只需重启 Hinge 进程", Modifier.padding(horizontal = 16.dp).semantics { heading() },
         style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-    Text("首次启用或更改作用域后，通常无需软重启或重启手机。已显示「模块已生效」时可跳过启用步骤。",
+    Text(if (host.systemWake) "仅重启 Hinge 无法加载系统侧。请按框架提示操作，重启可能使临时 root 失效。普通蓝牙待命无需模块。"
+        else "首次启用或更改作用域后，通常无需软重启或重启手机。已显示「模块已生效」时可跳过启用步骤。",
         Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp),
         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     LucentSection("启用步骤") {
-        LucentRow("1　只勾选 Hinge",
+        if (host.systemWake) {
+            LucentRow("1　Hinge 和系统框架",
+                "实验功能，仅限兼容的 Android 16、17 主用户。系统框架会在系统进程内加载代码，有稳定性风险。请勿添加系统界面、蓝牙或其他应用。")
+        } else LucentRow("1　只勾选 Hinge",
             "在 LSPosed 中启用「Hinge 待命助手」，作用域只选 Hinge（com.hinge.office）。")
         LucentRow("2　打开 Hinge 应用信息",
             "等传输结束后，点「强行停止」，再打开 Hinge。只划掉最近任务可能仍留有后台服务。",
             onClick = if (compatible) onSettings else null)
         if (host.hasModuleSwitch) {
             LucentRow("3　在 Hinge 开启「Xposed 模块」",
-                "进入「保活设置」，等模块加载后打开开关。回到助手，在「状态」页确认模块已生效。")
+                if (host.systemWake) "进入「保活设置」，确认应用端加载后再开启。助手会在收到首个有效系统事件后更新状态。"
+                else "进入「保活设置」，等模块加载后打开开关。回到助手，在「状态」页确认模块已生效。")
         } else {
             LucentRow("3　确认模块已加载",
                 if (host.hasStatusPanel)
@@ -274,11 +280,15 @@ private fun SetupGuide(host: HostStatus, onSettings: () -> Unit, onLaunch: () ->
     LucentSection("常见问题") {
         if (compatible && host.versionCode >= 240L) {
             GuideQuestion("退到后台后由谁收件？",
-                "界面停止主动搜索，收件核心负责监听唤醒、验证电脑和保存文件。无需一直打开界面，也无需 root。模块可进一步缩短空闲时持锁的时间。")
+                if (host.systemWake) "Hinge 自带蓝牙监听、低功耗待命、电脑认证和收件。关闭全部开关也会尝试自动重连。"
+                else "界面停止主动搜索，收件核心负责监听唤醒、验证电脑和保存文件。无需一直打开界面，也无需 root。模块可进一步缩短空闲时持锁的时间。")
         }
         GuideQuestion("临时 root 可以用吗？",
             "可以。临时 root 下也能用已运行的 LSPosed 加载模块。框架需支持 libxposed API 101 或 102。重启手机后，临时 root 和框架可能需要重新启用。")
-        GuideQuestion("为什么作用域只选 Hinge？",
+        if (host.systemWake) {
+            GuideQuestion("系统框架会做什么？",
+                "系统报告 Hinge 的伴生设备出现后，助手只为原签名 Hinge 请求 20 秒临时运行窗口。每分钟最多一次，每小时最多六次。不会修改永久白名单。")
+        } else GuideQuestion("为什么作用域只选 Hinge？",
             "模块只在 Hinge 主进程工作。Android 负责投递蓝牙事件，Hinge 收到后尝试重连电脑并验证身份。勾选系统框架不会赋予 Hinge 系统应用的后台权限。")
         GuideQuestion("锁屏后没收到文件怎么办？",
             "确认电脑已绑定、蓝牙监听已登记，且两端局域网互通。系统冻结、强行停止或蓝牙事件未送达都可能中断唤醒。解锁后打开 Hinge，或点快捷设置中的「打开 Hinge」磁贴，再查看电脑发送队列。")
@@ -334,7 +344,8 @@ private fun ColumnScope.AssistantSettings(host: HostStatus, glass: GlassStore, o
                 "在 Hinge 的「保活设置」关闭「Xposed 模块」，即可恢复常驻通知和透明悬浮窗的原有设置。")
         }
         LucentRow("如何恢复原状",
-            "等传输结束，在 LSPosed 停用助手，再强行停止并重新打开 Hinge。无需清除数据或解除电脑绑定。")
+            if (host.systemWake) "先关闭 Hinge 内的模块开关，再在 LSPosed 停用助手。按框架提示卸载系统侧挂钩，重启 Hinge 只能刷新应用端。"
+            else "等传输结束，在 LSPosed 停用助手，再强行停止并重新打开 Hinge。无需清除数据或解除电脑绑定。")
     }
     Text("待命助手 ${BuildConfig.VERSION_NAME}  ·  Lucent UI", Modifier.align(Alignment.CenterHorizontally),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -346,12 +357,17 @@ private fun StandbyPanel(host: HostStatus, onRefresh: () -> Unit) {
     val title = when {
         host.reading -> "正在读取状态"
         state == null -> "未收到状态"
+        host.systemWake && state.active && state.lastSystemWake > 0 -> "已收到系统唤醒"
+        host.systemWake && state.active -> "已授权，等待系统事件"
         state.active -> "模块已生效"
         host.hasModuleSwitch && state.loaded -> "模块已加载，尚未开启"
         else -> "模块未生效"
     }
     val guidance = when {
         host.reading || state == null -> ""
+        host.systemWake && android.os.Build.VERSION.SDK_INT !in 36..37 -> "当前系统仅使用 Hinge 自带待命。系统增强限兼容的 Android 16、17。"
+        host.systemWake && state.active && state.lastSystemWake <= 0L -> "应用端已加载。当前进程还未收到系统事件，请核对系统框架作用域。"
+        host.systemWake && state.active -> "已核验本次运行的系统事件。请另外核对文件保存和电脑回执。"
         !state.loaded -> "当前进程未加载模块。请检查 LSPosed 是否运行，确认已勾选 Hinge，再重启 Hinge 进程。"
         !host.hasModuleSwitch -> ""
         state.active -> "「Xposed 模块」已开启，常驻通知和透明悬浮窗已关闭。"
@@ -390,10 +406,11 @@ private fun StandbyPanel(host: HostStatus, onRefresh: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         LucentSection("最近记录") {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (host.systemWake) Text("本次系统唤醒　${time(state.lastSystemWake)}", style = MaterialTheme.typography.bodyMedium)
                 Text("蓝牙唤醒请求　${time(state.lastWake)}", style = MaterialTheme.typography.bodyMedium)
                 Text("认证会话恢复　${time(state.lastReady)}", style = MaterialTheme.typography.bodyMedium)
                 Text("收到文件并保存　${time(state.lastFile)}", style = MaterialTheme.typography.bodyMedium)
-                Text("仅记录模块接入后的本机事件。三项时间各自独立，无法据此判断当前是否在线。",
+                Text("各项时间相互独立，无法据此判断当前是否在线。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

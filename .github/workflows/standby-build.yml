@@ -56,7 +56,7 @@ jobs:
           apk=standby-release-unsigned.apk
           "${ANDROID_HOME}/build-tools/37.0.0/aapt2" dump permissions "$apk" | tee permissions.txt
           ! grep -q 'uses-permission' permissions.txt || exit 1
-          test "$(unzip -p "$apk" META-INF/xposed/scope.list)" = com.hinge.office
+          test "$(unzip -p "$apk" META-INF/xposed/scope.list)" = "$(printf 'com.hinge.office\nsystem')"
           test "$(unzip -p "$apk" META-INF/xposed/java_init.list)" = com.hinge.standby.StandbyModule
           unzip -p "$apk" META-INF/xposed/module.prop | grep -Fx 'staticScope=true'
           unzip -Z1 "$apk" > entries.txt

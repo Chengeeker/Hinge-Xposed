@@ -1,7 +1,7 @@
 package com.hinge.standby;
 
 final class StandbyPolicy {
-    static final int MAX_HOST_VERSION = 242;
+    static final int MAX_HOST_VERSION = 243;
 
     static boolean supports(int version) {
         return (version >= 225 && version <= 234) || usesHostBridge(version);

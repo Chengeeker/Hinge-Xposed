@@ -10,17 +10,45 @@ import java.lang.reflect.Method;
 
 import io.github.libxposed.api.XposedModule;
 
-/** All intercepted methods belong to Hinge. No platform hooks, remote settings or hot reload. */
+/** Independent host and companion-service paths. Neither modifies original results. */
 public final class StandbyModule extends XposedModule {
     private static final String TAG = "HingeStandby";
     private String process;
+    private boolean systemServer;
+    private boolean systemAttempted;
     private volatile boolean installed;
     private volatile boolean trusted;
 
 
     @Override
     public void onModuleLoaded(ModuleLoadedParam param) {
-        process = param.isSystemServer() ? null : param.getProcessName();
+        systemServer = param.isSystemServer();
+        process = systemServer ? null : param.getProcessName();
+    }
+
+    @Override
+    public synchronized void onSystemServerStarting(SystemServerStartingParam param) {
+        if (!systemServer || systemAttempted || Build.VERSION.SDK_INT < 36 ||
+                Build.VERSION.SDK_INT > 37 || android.os.Process.myUid() != android.os.Process.SYSTEM_UID) return;
+        systemAttempted = true;
+        try {
+            SystemCompanionWake observer = new SystemCompanionWake(param.getClassLoader());
+            // Both callbacks must be present and hooked before either observer becomes active.
+            for (Method method : observer.callbacks) {
+                hook(method).intercept(chain -> {
+                    Object original = chain.proceed();
+                    try {
+                        observer.after(chain.getThisObject(), chain.getArg(0));
+                    } catch (Throwable ignored) {
+                        observer.enabled = false;
+                    }
+                    return original;
+                });
+            }
+            observer.enabled = true;
+        } catch (Throwable ignored) {
+            // Unknown ROM or framework. Keep all native behavior and never retry during boot.
+        }
     }
 
     @Override

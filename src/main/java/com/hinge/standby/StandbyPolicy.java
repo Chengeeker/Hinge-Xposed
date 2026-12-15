@@ -1,7 +1,12 @@
 package com.hinge.standby;
 
 final class StandbyPolicy {
-    static final int MAX_HOST_VERSION = 243;
+    static final int MAX_HOST_VERSION = 244;
+
+    // The system callback contract is verified separately from the app-only bridge.
+    static boolean supportsSystemWake(long version) {
+        return version == 243L || version == 244L;
+    }
 
     static boolean supports(int version) {
         return (version >= 225 && version <= 234) || usesHostBridge(version);

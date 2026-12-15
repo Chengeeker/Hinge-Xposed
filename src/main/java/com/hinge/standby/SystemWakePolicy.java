@@ -17,7 +17,8 @@ final class SystemWakePolicy {
 
     static boolean permitted(long version, int uid, String[] packages, boolean trusted,
                              boolean optedIn, boolean available) {
-        return version == 243 && trusted && optedIn && available && uid >= 10_000 && uid <= 19_999
+        return StandbyPolicy.supportsSystemWake(version) && trusted && optedIn && available
+                && uid >= 10_000 && uid <= 19_999
                 && packages != null && packages.length == 1 && HostIdentity.PACKAGE.equals(packages[0]);
     }
 

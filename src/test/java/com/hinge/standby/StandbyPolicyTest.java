@@ -18,20 +18,20 @@ public class StandbyPolicyTest {
     }
 
     @Test public void denyUntestedVersions() {
-        for (int version = 225; version <= 243; version++)
+        for (int version = 225; version <= 244; version++)
             assertTrue(StandbyPolicy.supports(version));
-        for (int version : new int[]{0, 224, 244, Integer.MAX_VALUE})
+        for (int version : new int[]{0, 224, 245, Integer.MAX_VALUE})
             assertFalse(StandbyPolicy.supports(version));
     }
 
     @Test public void onlyVerifiedBridgeVersionsUseTheHostEntryPoint() {
         assertTrue(StandbyPolicy.usesHostBridge(235));
         assertFalse(StandbyPolicy.hasModuleSwitch(235));
-        for (int version = 236; version <= 243; version++) {
+        for (int version = 236; version <= 244; version++) {
             assertTrue(StandbyPolicy.usesHostBridge(version));
             assertTrue(StandbyPolicy.hasModuleSwitch(version));
         }
-        for (long version : new long[]{225, 234, 244, (1L << 32) + 236, Long.MAX_VALUE}) {
+        for (long version : new long[]{225, 234, 245, (1L << 32) + 236, Long.MAX_VALUE}) {
             assertFalse(StandbyPolicy.usesHostBridge(version));
             assertFalse(StandbyPolicy.hasModuleSwitch(version));
         }

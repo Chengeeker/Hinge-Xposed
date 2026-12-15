@@ -12,8 +12,8 @@ android {
         applicationId = "com.hinge.standby"
         minSdk = 34
         targetSdk = 36
-        versionCode = 15
-        versionName = "0.6.0"
+        versionCode = 16
+        versionName = "0.6.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     compileOptions {

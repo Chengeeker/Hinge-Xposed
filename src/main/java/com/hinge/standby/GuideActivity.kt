@@ -49,7 +49,7 @@ internal data class HostStatus(
     val snapshot: StandbyStatus? = null,
 ) {
     val hasStatusPanel get() = state == Compatibility.READY && StandbyPolicy.usesHostBridge(versionCode)
-    val systemWake get() = state == Compatibility.READY && versionCode == 243L
+    val systemWake get() = state == Compatibility.READY && StandbyPolicy.supportsSystemWake(versionCode)
     val hasModuleSwitch get() = hasStatusPanel && StandbyPolicy.hasModuleSwitch(versionCode)
 }
 
@@ -205,7 +205,7 @@ private fun StatusPage(host: HostStatus, onRefresh: () -> Unit, onLaunch: () -> 
             Compatibility.READY -> LucentRow("Hinge ${host.version} · 版本兼容",
                 "此版本只支持恢复蓝牙监听和释放空闲多播锁。请按指南第 3 步确认是否加载。", Icons.Outlined.Info)
             Compatibility.MISSING -> LucentRow("未找到 Hinge",
-                "请先在同一用户空间安装原签名 Hinge。系统增强需 3.8.0+243。", Icons.Outlined.Info)
+                "请先在同一用户空间安装原签名 Hinge。系统增强需 3.8.0+243 或 3.9.0+244。", Icons.Outlined.Info)
             Compatibility.UNTRUSTED -> LucentRow("无法确认 Hinge 签名",
                 "助手不会查询状态或打开该应用。请核对安装来源。", Icons.Outlined.Warning)
             Compatibility.UNSUPPORTED -> LucentRow("暂不支持 Hinge ${host.version}",

@@ -1,6 +1,6 @@
 # Hinge Xposed
 
-Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xposed 模块。主线 0.6.0 配合 Hinge 3.8.0+243，在 Android 报告已绑定设备出现时为 Hinge 申请一次短时运行窗口。该功能处于实验阶段，默认关闭。旧版安装包不包含系统侧代码。
+Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xposed 模块。主线 0.6.1 配合 Hinge 3.8.0+243 和 3.9.0+244，在 Android 报告已绑定设备出现时为 Hinge 申请一次短时运行窗口。该功能处于实验阶段，默认关闭。下方历史版 0.5.1 不包含系统侧代码。
 
 **历史版本**　**[下载待命助手 0.5.1 · ARM64](https://github.com/Chengeeker/Hinge/releases/download/v3.7.0/Hinge-Standby-0.5.1-arm64.apk)** · [下载配套 Hinge 3.7.0](https://github.com/Chengeeker/Hinge/releases/tag/v3.7.0) · [查看构建结果](https://github.com/Chengeeker/Hinge-Xposed/actions/workflows/standby-build.yml)
 
@@ -17,8 +17,8 @@ Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xpo
 
 需要 Android 14 或更高版本、ARM64 设备、原签名 Hinge 和支持 [libxposed API](https://github.com/libxposed/api) 101 或 102 的框架。临时 root 可以配合运行中的 LSPosed 使用。重启手机后，临时 root 和框架可能需要重新启用。
 
-1. 在 Windows Hinge 开启「60 秒 BLE 配对广播」，手机在「保活设置 → Windows 自动唤醒」完成绑定，允许附近设备权限。保持蓝牙开启、两端局域网互通。Hinge 3.8.0 自带待命和重连，可先关闭所有保活开关验证基础收件。
-2. 仅需要实验性系统增强时，使用同签名的待命助手 0.6.0 和 Hinge 3.8.0。限主用户和兼容的 Android 16、17。作用域限定为 Hinge 和系统框架。不选系统界面、蓝牙或其他应用。系统框架作用域会在系统进程加载代码，存在稳定性风险。如只使用普通待命，请保持模块停用。
+1. 在 Windows Hinge 开启「60 秒 BLE 配对广播」，手机在「保活设置 → Windows 自动唤醒」完成绑定，允许附近设备权限。保持蓝牙开启、两端局域网互通。Hinge 从 3.8.0 起自带待命和重连，可先关闭所有保活开关验证基础收件。
+2. 如需实验性系统增强，请使用同签名的待命助手 0.6.1 和 Hinge 3.8.0+243 或 3.9.0+244。限主用户和兼容的 Android 16、17。作用域限定为 Hinge 和系统框架。不选系统界面、蓝牙或其他应用。系统框架作用域会在系统进程加载代码，存在稳定性风险。如只使用普通待命，请保持模块停用。
 3. 按框架提示使系统作用域生效。单独重启 Hinge 只能刷新应用端。临时 root 可能在重启后丢失，请先确认框架支持加载系统进程。旧客户端只使用应用内逻辑，建议保留旧版助手。
 4. 等传输结束后重新打开 Hinge，在「保活设置」开启「Xposed 模块」。旧版偏好不会自动授权。开启时暂停常驻通知和透明悬浮窗，传输期间系统仍可能显示必要通知。
 5. 锁屏并确认旧 TCP 已断开后，从已绑定电脑发送小文件。核对系统事件、重新认证、文件保存与电脑回执。只看到应用端加载或已授权，仍无法确认系统侧已工作。
@@ -38,9 +38,11 @@ Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xpo
 
 ### 版本兼容性
 
-| Hinge 内部版本号 | 待命助手 0.6.0 的行为 |
+0.6.1 沿用 Hinge 的现有授权和作用域，增加对 3.9.0+244 的支持。局域网开机和公网远控均由 Hinge 主应用提供，无需待命助手。
+
+| Hinge 内部版本号 | 待命助手 0.6.1 的行为 |
 | --- | --- |
-| 243 | 蓝牙待命、文件唤醒优先级、认证、收件和重连均由 Hinge 独立完成，模块提供可选系统唤醒。 |
+| 243、244 | 蓝牙待命、文件唤醒优先级、认证、收件和重连均由 Hinge 独立完成，模块提供可选系统唤醒。 |
 | 236–242 | 支持状态面板和主应用内的「Xposed 模块」开关。 |
 | 235 | 加载后直接启用待命策略。可在助手查看状态，常驻通知和透明悬浮窗可手动关闭。 |
 | 225–234 | 支持蓝牙恢复和界面多播锁管理。可在连接诊断首行查找 `hinge_standby v1`。 |

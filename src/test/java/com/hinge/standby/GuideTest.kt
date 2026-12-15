@@ -10,7 +10,9 @@ import dev.chengeeker.lucent.LucentGlass
 import dev.chengeeker.lucent.LucentStyle
 import dev.chengeeker.lucent.LucentTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -131,11 +133,11 @@ class GuideTest {
         val glass = GlassStore(RuntimeEnvironment.getApplication())
         compose.setContent {
             LucentTheme {
-                StandbyGuide(HostStatus(Compatibility.UNSUPPORTED, "3.8.1+244", 244), glass,
+                StandbyGuide(HostStatus(Compatibility.UNSUPPORTED, "3.9.1+245", 245), glass,
                     { error("unexpected settings") }, { error("unexpected launch") })
             }
         }
-        compose.onNodeWithText("暂不支持 Hinge 3.8.1+244").assertIsDisplayed()
+        compose.onNodeWithText("暂不支持 Hinge 3.9.1+245").assertIsDisplayed()
         compose.onNodeWithText("打开 Hinge").assertDoesNotExist()
         compose.onNodeWithText("指南").performClick()
         compose.onNodeWithText("打开 Hinge 应用信息", substring = true).assertHasNoClickAction()
@@ -217,13 +219,27 @@ class GuideTest {
         extras.putLong("lastSystemWake", 500L)
         assertEquals(active.copy(lastSystemWake = 500L), standbyResult(Activity.RESULT_OK, extras, 243))
         assertEquals(active, standbyResult(Activity.RESULT_OK, extras, 242))
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 244))
+        assertEquals(active.copy(lastSystemWake = 500L), standbyResult(Activity.RESULT_OK, extras, 244))
+        extras.putBoolean("active", false)
+        assertEquals(active.copy(active = false), standbyResult(Activity.RESULT_OK, extras, 244))
+        assertNull(standbyResult(Activity.RESULT_OK, extras, 245))
+    }
+
+    @Test fun systemWakeGuideRequiresAVerifiedAndSupportedHost() {
+        for (version in listOf(243L, 244L)) {
+            val host = HostStatus(Compatibility.READY, "Hinge", version)
+            assertTrue(host.systemWake)
+            assertFalse(host.copy(state = Compatibility.UNTRUSTED).systemWake)
+        }
+        for (version in listOf(242L, 245L, (1L shl 32) + 244L)) {
+            assertFalse(HostStatus(Compatibility.READY, "Hinge", version).systemWake)
+        }
     }
 
     @Test fun systemWakeNeedsAnActualDeliveryBeforeReportingSuccess() {
         val glass = GlassStore(RuntimeEnvironment.getApplication())
         val state = StandbyStatus(true, true, true, false, false, true, 0, 0, 0, loaded = true)
-        val host = mutableStateOf(HostStatus(Compatibility.READY, "3.8.0+243", 243, snapshot = state))
+        val host = mutableStateOf(HostStatus(Compatibility.READY, "3.9.0+244", 244, snapshot = state))
         compose.setContent {
             LucentTheme(LucentStyle(glass = false)) { StandbyGuide(host.value, glass, {}, {}) }
         }

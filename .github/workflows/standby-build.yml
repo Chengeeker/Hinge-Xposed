@@ -1,0 +1,76 @@
+name: Hinge Xposed
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: Chengeeker/LucentUI
+          ref: 9ab8b93c91aabd994c6229913227b6e38388e5a1
+          path: .lucent
+          sparse-checkout: lucent-ui
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.8.2'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.2 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Test, lint and build the independent module
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+        run: |
+          gradle -PlucentDir=.lucent/lucent-ui :testDebugUnitTest :lintRelease :assembleRelease --console=plain
+          grep '<testsuite ' build/test-results/testDebugUnitTest/TEST-*.xml
+          if [ -f build/reports/lint-results-release.txt ]; then
+            grep 'Warning:' build/reports/lint-results-release.txt || true
+          fi
+      - name: Report failed tests
+        if: failure()
+        run: |
+          for report in build/test-results/testDebugUnitTest/TEST-*.xml; do
+            if [ -f "$report" ]; then sed -n '/<failure /,/<\/failure>/p' "$report"; fi
+          done
+      - name: Check packaged scope, permissions and entry
+        run: |
+          set -euo pipefail
+          cd build/outputs/apk/release
+          apk=standby-release-unsigned.apk
+          "${ANDROID_HOME}/build-tools/37.0.0/aapt2" dump permissions "$apk" | tee permissions.txt
+          ! grep -q 'uses-permission' permissions.txt || exit 1
+          test "$(unzip -p "$apk" META-INF/xposed/scope.list)" = com.hinge.office
+          test "$(unzip -p "$apk" META-INF/xposed/java_init.list)" = com.hinge.standby.StandbyModule
+          unzip -p "$apk" META-INF/xposed/module.prop | grep -Fx 'staticScope=true'
+          unzip -Z1 "$apk" > entries.txt
+          ! grep -Eq '^(assets/xposed_init|META-INF/xposed/native_init)' entries.txt || exit 1
+          test "$(awk -F/ '/^lib\// {print $2}' entries.txt | sort -u)" = arm64-v8a
+          unzip -p "$apk" 'classes*.dex' | strings > symbols.txt
+          grep -F 'Lcom/hinge/standby/StandbyModule;' symbols.txt
+          grep -F 'Lcom/hinge/standby/GuideActivity;' symbols.txt
+          sha256sum "$apk" > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hinge-standby-unsigned
+          path: |
+            build/outputs/apk/release/standby-release-unsigned.apk
+            build/outputs/apk/release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

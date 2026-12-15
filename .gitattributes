@@ -1,0 +1,6 @@
+*.webp binary
+*.kt text eol=lf
+*.kts text eol=lf
+*.java text eol=lf
+*.yml text eol=lf
+*.md text eol=lf

@@ -16,18 +16,28 @@ public class SystemWakePolicyTest {
         assertFalse(SystemWakePolicy.matches(0, null, null));
     }
 
-    @Test public void requiresExactBuildSignerConsentAvailabilityAndExclusiveUid() {
-        for (long v : new long[]{242, 247, (1L << 32) + 243, (1L << 32) + 244, (1L << 32) + 245, (1L << 32) + 246, Long.MAX_VALUE})
-            assertFalse(SystemWakePolicy.permitted(v, 10234, SINGLE, true, true, true));
-        for (long v : new long[]{243, 244, 245, 246}) {
-            assertTrue(SystemWakePolicy.permitted(v, 10234, SINGLE, true, true, true));
+    @Test public void requiresSystemWakeSupportEvenWithConsentAndTrustedSigner() {
+        for (long version : new long[]{234, 235, 242, 247, (1L << 32) + 243, (1L << 32) + 244,
+                (1L << 32) + 245, (1L << 32) + 246, Long.MAX_VALUE}) {
+            StandbyPolicy policy = StandbyPolicy.resolve(version, null);
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, SINGLE, true, true, true));
+        }
+        assertFalse(SystemWakePolicy.permitted(StandbyPolicy.resolve(500, 2), 10234, SINGLE, true, true, true));
+    }
+
+    @Test public void compatibleHostsStillRequireSignerConsentAvailabilityAndExclusiveUid() {
+        for (StandbyPolicy policy : new StandbyPolicy[]{
+                StandbyPolicy.resolve(243, null), StandbyPolicy.resolve(244, null),
+                StandbyPolicy.resolve(245, null), StandbyPolicy.resolve(246, null),
+                StandbyPolicy.resolve(247, 1), StandbyPolicy.resolve(500, 1)}) {
+            assertTrue(SystemWakePolicy.permitted(policy, 10234, SINGLE, true, true, true));
             for (int uid : new int[]{1000, 110234, 99999})
-                assertFalse(SystemWakePolicy.permitted(v, uid, SINGLE, true, true, true));
-            assertFalse(SystemWakePolicy.permitted(v, 10234, SINGLE, false, true, true));
-            assertFalse(SystemWakePolicy.permitted(v, 10234, SINGLE, true, false, true));
-            assertFalse(SystemWakePolicy.permitted(v, 10234, SINGLE, true, true, false));
-            assertFalse(SystemWakePolicy.permitted(v, 10234, new String[]{HOST, "shared"}, true, true, true));
-            assertFalse(SystemWakePolicy.permitted(v, 10234, null, true, true, true));
+                assertFalse(SystemWakePolicy.permitted(policy, uid, SINGLE, true, true, true));
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, SINGLE, false, true, true));
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, SINGLE, true, false, true));
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, SINGLE, true, true, false));
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, new String[]{HOST, "shared"}, true, true, true));
+            assertFalse(SystemWakePolicy.permitted(policy, 10234, null, true, true, true));
         }
     }
 

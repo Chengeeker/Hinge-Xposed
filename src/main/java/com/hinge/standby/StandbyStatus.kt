@@ -29,9 +29,9 @@ internal fun standbyRequest(): Intent =
         .setPackage(HostIdentity.PACKAGE)
         .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
 
-internal fun standbyResult(code: Int, extras: Bundle?, hostVersion: Long): StandbyStatus? {
-    if (!StandbyPolicy.usesHostBridge(hostVersion) || code != Activity.RESULT_OK || extras == null) return null
-    val hasSwitch = StandbyPolicy.hasModuleSwitch(hostVersion)
+internal fun standbyResult(code: Int, extras: Bundle?, policy: StandbyPolicy): StandbyStatus? {
+    if (!policy.usesHostBridge() || code != Activity.RESULT_OK || extras == null) return null
+    val hasSwitch = policy.hasModuleSwitch()
     val flags = mutableListOf("active", "bound", "scan", "persistent", "overlay", "idle")
     if (hasSwitch) flags.add("loaded")
     // Missing or mistyped flags must never look like confirmed "off" states.
@@ -44,20 +44,23 @@ internal fun standbyResult(code: Int, extras: Bundle?, hostVersion: Long): Stand
         active, extras.getBoolean("bound"), extras.getBoolean("scan"),
         extras.getBoolean("persistent"), extras.getBoolean("overlay"), extras.getBoolean("idle"),
         extras.getLong("lastWake"), extras.getLong("lastReady"), extras.getLong("lastFile"), loaded,
-        if (active && StandbyPolicy.supportsSystemWake(hostVersion)) extras.getLong("lastSystemWake") else 0L,
+        if (active && policy.supportsSystemWake()) extras.getLong("lastSystemWake") else 0L,
     )
 }
 
 /** Only the signed host's live receiver can answer. A frozen process may never reply. */
-internal suspend fun Context.queryStandbyStatus(hostVersion: Long): StandbyStatus? = withTimeoutOrNull(3_000L) {
-    if (!StandbyPolicy.usesHostBridge(hostVersion) ||
-        !HostIdentity.isTrusted(this@queryStandbyStatus)) return@withTimeoutOrNull null
+internal suspend fun Context.queryStandbyStatus(
+    hostVersion: Long,
+    policy: StandbyPolicy,
+): StandbyStatus? = withTimeoutOrNull(3_000L) {
+    if (!policy.usesHostBridge() ||
+        HostIdentity.trustedPolicy(this@queryStandbyStatus, hostVersion) != policy) return@withTimeoutOrNull null
     suspendCancellableCoroutine<StandbyStatus?> { result ->
         val reply = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (result.isActive) {
                     result.resume(runCatching {
-                        standbyResult(resultCode, getResultExtras(false), hostVersion)
+                        standbyResult(resultCode, getResultExtras(false), policy)
                     }.getOrNull())
                 }
             }

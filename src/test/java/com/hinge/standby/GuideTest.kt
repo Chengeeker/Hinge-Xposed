@@ -2,6 +2,8 @@ package com.hinge.standby
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Bundle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
@@ -129,7 +131,7 @@ class GuideTest {
         }
     }
 
-    @Test fun incompatibleVersionHasNoLaunchOrSettingsActions() {
+    @Test fun undeclaredNewHostHasNoLaunchOrSettingsActions() {
         val glass = GlassStore(RuntimeEnvironment.getApplication())
         compose.setContent {
             LucentTheme {
@@ -193,43 +195,81 @@ class GuideTest {
             putLong("lastReady", 200L)
             putLong("lastFile", 300L)
         }
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 235))
+        fun result(version: Long, api: Int? = null) =
+            standbyResult(Activity.RESULT_OK, extras, StandbyPolicy.resolve(version, api))
+        assertNull(result(235))
         extras.putBoolean("idle", false)
-        assertNull(standbyResult(Activity.RESULT_CANCELED, extras, 235))
+        assertNull(standbyResult(Activity.RESULT_CANCELED, extras, StandbyPolicy.resolve(235, null)))
         val active = StandbyStatus(true, true, false, false, true, false, 100L, 200L, 300L, loaded = true)
-        assertEquals(active, standbyResult(Activity.RESULT_OK, extras, 235))
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 236))
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 239))
+        assertEquals(active, result(235))
+        assertNull(result(236))
+        assertNull(result(239))
+        assertNull(result(500, 1))
         extras.putBoolean("loaded", false)
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 236))
+        assertNull(result(236))
+        assertNull(result(500, 1))
         extras.putBoolean("loaded", true)
-        assertEquals(active, standbyResult(Activity.RESULT_OK, extras, 236))
+        assertEquals(active, result(236))
         extras.putBoolean("active", false)
-        assertEquals(active.copy(active = false), standbyResult(Activity.RESULT_OK, extras, 236))
+        assertEquals(active.copy(active = false), result(236))
         extras.putBoolean("loaded", false)
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 236))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 237))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 238))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 239))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 240))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 241))
-        assertEquals(active.copy(active = false, loaded = false), standbyResult(Activity.RESULT_OK, extras, 242))
+        for (version in 236L..242L) {
+            assertEquals(active.copy(active = false, loaded = false), result(version))
+        }
         extras.putBoolean("loaded", true)
         extras.putBoolean("active", true)
         extras.putLong("lastSystemWake", 500L)
-        assertEquals(active, standbyResult(Activity.RESULT_OK, extras, 242))
-        for (version in listOf(243L, 244L, 245L, 246L)) {
+        assertEquals(active, result(242))
+        for (version in listOf(243L, 244L, 245L, 246L, 247L, 500L)) {
+            val api = if (version >= 247L) 1 else null
             extras.putBoolean("active", true)
-            assertEquals(active.copy(lastSystemWake = 500L), standbyResult(Activity.RESULT_OK, extras, version))
+            assertEquals(active.copy(lastSystemWake = 500L), result(version, api))
             extras.putBoolean("active", false)
-            assertEquals(active.copy(active = false), standbyResult(Activity.RESULT_OK, extras, version))
+            assertEquals(active.copy(active = false), result(version, api))
         }
-        assertNull(standbyResult(Activity.RESULT_OK, extras, 247))
+        assertNull(result(247))
+        assertNull(result(500, 2))
+    }
+
+    @Test fun packageDeclarationMustBeAnIntegerAndMatchTheRunningBuild() {
+        val key = "com.hinge.office.STANDBY_API"
+        val info = PackageInfo().apply {
+            packageName = "com.hinge.office"
+            setLongVersionCode(246L)
+        }
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        val app = ApplicationInfo()
+        info.applicationInfo = app
+        assertEquals(StandbyPolicy.SYSTEM_WAKE, StandbyPolicy.from(info))
+        val data = Bundle()
+        app.metaData = data
+        data.putString(key, "1")
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        info.setLongVersionCode(500L)
+        data.clear()
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        data.putString(key, "1")
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        data.putLong(key, 1L)
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        data.putInt(key, 0)
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        data.putInt(key, 2)
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
+        data.putInt(key, 1)
+        assertEquals(StandbyPolicy.SYSTEM_WAKE, StandbyPolicy.forVersion(info, 500L))
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.forVersion(info, 499L))
+        info.setLongVersionCode((1L shl 32) + 500L)
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.forVersion(info, 500L))
+        assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.from(info))
     }
 
     @Test fun systemWakeGuideRequiresAVerifiedAndSupportedHost() {
-        for (version in listOf(243L, 244L, 245L, 246L)) {
-            val host = HostStatus(Compatibility.READY, "Hinge", version)
+        for (version in listOf(243L, 244L, 245L, 246L, 247L, 500L)) {
+            val api = if (version >= 247L) 1 else null
+            val host = HostStatus(Compatibility.READY, "Hinge", version, policy = StandbyPolicy.resolve(version, api))
+            assertTrue(host.hasStatusPanel)
+            assertTrue(host.hasModuleSwitch)
             assertTrue(host.systemWake)
             assertFalse(host.copy(state = Compatibility.UNTRUSTED).systemWake)
         }
@@ -241,7 +281,8 @@ class GuideTest {
     @Test fun systemWakeNeedsAnActualDeliveryBeforeReportingSuccess() {
         val glass = GlassStore(RuntimeEnvironment.getApplication())
         val state = StandbyStatus(true, true, true, false, false, true, 0, 0, 0, loaded = true)
-        val host = mutableStateOf(HostStatus(Compatibility.READY, "3.11.0+246", 246, snapshot = state))
+        val host = mutableStateOf(HostStatus(Compatibility.READY, "3.11.1+247", 247, snapshot = state,
+            policy = StandbyPolicy.resolve(247, 1)))
         compose.setContent {
             LucentTheme(LucentStyle(glass = false)) { StandbyGuide(host.value, glass, {}, {}) }
         }

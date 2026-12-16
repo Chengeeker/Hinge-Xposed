@@ -60,8 +60,9 @@ public final class StandbyModule extends XposedModule {
             ClassLoader loader = param.getClassLoader();
             Class<?> config = loader.loadClass(HostIdentity.PACKAGE + ".BuildConfig");
             int version = config.getField("VERSION_CODE").getInt(null);
-            if (!StandbyPolicy.supports(version)) return;
-            if (StandbyPolicy.usesHostBridge(version)) {
+            // BuildConfig selects the entry point only. Authorize it synchronously once the
+            // host context is available, before the application checks its module state.
+            if (version >= 235) {
                 // The host owns its lifecycle and all Android API calls. One application-local
                 // callback also covers a process first created by a companion device event.
                 Method create = loader.loadClass(HostIdentity.PACKAGE + ".HingeApplication")
@@ -72,7 +73,8 @@ public final class StandbyModule extends XposedModule {
                         || !java.lang.reflect.Modifier.isStatic(activate.getModifiers())) return;
                 after(create, target -> {
                     Application host = (Application) target;
-                    if (HostIdentity.PACKAGE.equals(host.getPackageName()) && HostIdentity.isTrusted(host)) {
+                    if (HostIdentity.PACKAGE.equals(host.getPackageName())
+                            && HostIdentity.trustedPolicy(host, version).usesHostBridge()) {
                         activate.invoke(null, host);
                     }
                 });
@@ -80,6 +82,7 @@ public final class StandbyModule extends XposedModule {
                 return;
             }
 
+            if (StandbyPolicy.resolve(version, null) != StandbyPolicy.LEGACY) return;
             // Resolve the entire private contract before installing any callbacks. If an API
             // is missing or a later registration fails, every installed hook is pass-through.
             HostApi api = new HostApi(loader);
@@ -91,7 +94,7 @@ public final class StandbyModule extends XposedModule {
                     try {
                         Service service = (Service) chain.getThisObject();
                         if (!trusted) trusted = HostIdentity.PACKAGE.equals(service.getPackageName())
-                                && HostIdentity.isTrusted(service);
+                                && HostIdentity.trustedPolicy(service, version) == StandbyPolicy.LEGACY;
                         if (trusted) recovery.attach(service, chain.getArg(0) == null);
                     } catch (Exception | LinkageError ignored) {
                         // Foreground service and normal discovery continue independently.

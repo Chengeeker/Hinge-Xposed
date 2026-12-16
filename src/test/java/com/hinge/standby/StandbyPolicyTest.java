@@ -17,24 +17,34 @@ public class StandbyPolicyTest {
         assertFalse(StandbyPolicy.inScope(false, null, host, true));
     }
 
-    @Test public void denyUntestedVersions() {
-        for (int version = 225; version <= 246; version++)
-            assertTrue(StandbyPolicy.supports(version));
-        for (int version : new int[]{0, 224, 247, Integer.MAX_VALUE})
-            assertFalse(StandbyPolicy.supports(version));
+    @Test public void onlyHistoricalBuildsHaveAnUndeclaredFallback() {
+        for (int version = 225; version <= 246; version++) {
+            StandbyPolicy policy = StandbyPolicy.resolve(version, null);
+            assertNotEquals(StandbyPolicy.UNSUPPORTED, policy);
+            assertEquals(version <= 234, policy == StandbyPolicy.LEGACY);
+            assertEquals(version >= 235, policy.usesHostBridge());
+            assertEquals(version >= 236, policy.hasModuleSwitch());
+            assertEquals(version >= 243, policy.supportsSystemWake());
+            for (int api : new int[]{0, 1, 2})
+                assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.resolve(version, api));
+        }
+        for (long version : new long[]{-1, 0, 224, 247, 500, Integer.MAX_VALUE,
+                (1L << 32) + 236, (1L << 32) + 245, (1L << 32) + 246, Long.MAX_VALUE}) {
+            assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.resolve(version, null));
+        }
+        assertFalse(StandbyPolicy.UNSUPPORTED.usesHostBridge());
+        assertFalse(StandbyPolicy.UNSUPPORTED.hasModuleSwitch());
+        assertFalse(StandbyPolicy.UNSUPPORTED.supportsSystemWake());
     }
 
-    @Test public void onlyVerifiedBridgeVersionsUseTheHostEntryPoint() {
-        assertTrue(StandbyPolicy.usesHostBridge(235));
-        assertFalse(StandbyPolicy.hasModuleSwitch(235));
-        for (int version = 236; version <= 246; version++) {
-            assertTrue(StandbyPolicy.usesHostBridge(version));
-            assertTrue(StandbyPolicy.hasModuleSwitch(version));
+    @Test public void declaredApiSurvivesOrdinaryHostUpdatesButRejectsUnknownContracts() {
+        for (int version : new int[]{247, 248, 500, Integer.MAX_VALUE}) {
+            assertEquals(StandbyPolicy.SYSTEM_WAKE, StandbyPolicy.resolve(version, 1));
+            for (int api : new int[]{-1, 0, 2, Integer.MAX_VALUE})
+                assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.resolve(version, api));
         }
-        for (long version : new long[]{225, 234, 247, (1L << 32) + 236, (1L << 32) + 245, (1L << 32) + 246, Long.MAX_VALUE}) {
-            assertFalse(StandbyPolicy.usesHostBridge(version));
-            assertFalse(StandbyPolicy.hasModuleSwitch(version));
-        }
+        for (long version : new long[]{-1, 0, 224, 1L + Integer.MAX_VALUE, (1L << 32) + 247, Long.MAX_VALUE})
+            assertEquals(StandbyPolicy.UNSUPPORTED, StandbyPolicy.resolve(version, 1));
     }
 
     @Test public void rejectDifferentSigningCertificate() {

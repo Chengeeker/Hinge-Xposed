@@ -90,15 +90,15 @@ final class SystemCompanionWake {
             boolean consent = pm.getComponentEnabledSetting(receiver) ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
             if (!consent) return;
-            var host = pm.getPackageInfo(HostIdentity.PACKAGE, PackageManager.PackageInfoFlags.of(0));
+            var host = HostIdentity.read(context);
             var app = host.applicationInfo;
             if (app == null) return;
             var endpoint = pm.getReceiverInfo(receiver, PackageManager.ComponentInfoFlags.of(0));
             boolean available = app.enabled && !endpoint.exported && endpoint.applicationInfo.uid == app.uid
                     && (app.flags & (ApplicationInfo.FLAG_STOPPED | ApplicationInfo.FLAG_SUSPENDED)) == 0;
-            boolean trusted = HostIdentity.isTrusted(context) &&
+            boolean trusted = HostIdentity.isTrusted(host) &&
                     pm.checkSignatures(HostIdentity.PACKAGE, ASSISTANT) == PackageManager.SIGNATURE_MATCH;
-            if (!SystemWakePolicy.permitted(host.getLongVersionCode(), app.uid,
+            if (!SystemWakePolicy.permitted(StandbyPolicy.from(host), app.uid,
                     pm.getPackagesForUid(app.uid), trusted, consent, available)) return;
         } catch (PackageManager.NameNotFoundException | IllegalArgumentException unavailable) {
             return;

@@ -17,9 +17,9 @@ public class SystemWakePolicyTest {
     }
 
     @Test public void requiresExactBuildSignerConsentAvailabilityAndExclusiveUid() {
-        for (long v : new long[]{242, 245, (1L << 32) + 243, (1L << 32) + 244, Long.MAX_VALUE})
+        for (long v : new long[]{242, 246, (1L << 32) + 243, (1L << 32) + 244, (1L << 32) + 245, Long.MAX_VALUE})
             assertFalse(SystemWakePolicy.permitted(v, 10234, SINGLE, true, true, true));
-        for (long v : new long[]{243, 244}) {
+        for (long v : new long[]{243, 244, 245}) {
             assertTrue(SystemWakePolicy.permitted(v, 10234, SINGLE, true, true, true));
             for (int uid : new int[]{1000, 110234, 99999})
                 assertFalse(SystemWakePolicy.permitted(v, uid, SINGLE, true, true, true));

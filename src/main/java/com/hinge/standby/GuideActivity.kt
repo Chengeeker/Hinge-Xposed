@@ -347,6 +347,13 @@ private fun ColumnScope.AssistantSettings(host: HostStatus, glass: GlassStore, o
             if (host.systemWake) "先关闭 Hinge 内的模块开关，再在 LSPosed 停用助手。按框架提示卸载系统侧挂钩，重启 Hinge 只能刷新应用端。"
             else "等传输结束，在 LSPosed 停用助手，再强行停止并重新打开 Hinge。无需清除数据或解除电脑绑定。")
     }
+    val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
+    LucentSection("关于与支持") {
+        LucentRow("检查更新", icon = Icons.Outlined.SystemUpdate, onClick = appInfo.check)
+        LucentRow("关于应用", icon = Icons.Outlined.Info, onClick = appInfo.about)
+        LucentRow("开放源代码许可", icon = Icons.Outlined.Description, onClick = appInfo.licenses)
+        LucentRow("隐私政策", icon = Icons.Outlined.PrivacyTip, onClick = appInfo.privacy)
+    }
     Text("待命助手 ${BuildConfig.VERSION_NAME}  ·  Lucent UI", Modifier.align(Alignment.CenterHorizontally),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

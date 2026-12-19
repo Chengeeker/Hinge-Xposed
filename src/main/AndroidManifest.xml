@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- The guide is entirely local. Do not inherit media or network permissions. -->
+    <!-- Only the settings activity checks releases, after a user action. -->
     <uses-permission tools:node="removeAll" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <permission tools:node="removeAll" />
     <queries>
         <package android:name="com.hinge.office" />

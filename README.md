@@ -1,6 +1,6 @@
 # Hinge Xposed
 
-Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xposed 模块。主线 0.7.1 按待命协议识别兼容的 Hinge，在 Android 报告已绑定设备出现时为 Hinge 申请一次短时运行窗口。该功能处于实验阶段，默认关闭。下方历史版 0.5.1 不包含系统侧代码。
+Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xposed 模块。主线 0.7.2 按待命协议识别兼容的 Hinge，在 Android 报告已绑定设备出现时为 Hinge 申请一次短时运行窗口。该功能处于实验阶段，默认关闭。下方历史版 0.5.1 不包含系统侧代码。
 
 **历史版本**　**[下载待命助手 0.5.1 · ARM64](https://github.com/Chengeeker/Hinge-Xposed/releases/download/v0.5.1/Hinge-Standby-0.5.1-arm64.apk)** · [查看 0.5.1 发行说明](https://github.com/Chengeeker/Hinge-Xposed/releases/tag/v0.5.1) · [查看构建结果](https://github.com/Chengeeker/Hinge-Xposed/actions/workflows/standby-build.yml)
 

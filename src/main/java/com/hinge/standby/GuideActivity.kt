@@ -350,9 +350,9 @@ private fun ColumnScope.AssistantSettings(host: HostStatus, glass: GlassStore, o
     val appInfo = dev.chengeeker.appinfo.rememberAppInfo()
     LucentSection("关于与支持") {
         LucentRow("检查更新", icon = Icons.Outlined.SystemUpdate, onClick = appInfo.check)
-        LucentRow("关于应用", icon = Icons.Outlined.Info, onClick = appInfo.about)
         LucentRow("开放源代码许可", icon = Icons.Outlined.Description, onClick = appInfo.licenses)
         LucentRow("隐私政策", icon = Icons.Outlined.PrivacyTip, onClick = appInfo.privacy)
+        LucentRow("关于应用", icon = Icons.Outlined.Info, onClick = appInfo.about)
     }
     Text("待命助手 ${BuildConfig.VERSION_NAME}  ·  Lucent UI", Modifier.align(Alignment.CenterHorizontally),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

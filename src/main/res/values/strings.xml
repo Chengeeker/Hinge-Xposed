@@ -1,6 +1,4 @@
 <resources>
     <string name="app_name">Hinge 待命助手</string>
     <string name="module_description">适用于待命协议兼容的原签名 Hinge。可选系统唤醒需 Hinge 和系统框架作用域，默认关闭。普通蓝牙待命无需模块。</string>
-    <string name="tile_name">打开 Hinge</string>
-    <string name="tile_missing">未找到原签名 Hinge</string>
 </resources>

@@ -79,4 +79,4 @@ Hinge 待命助手是 [Hinge](https://github.com/Chengeeker/Hinge) 的可选 Xpo
 
 工作流产物为未签名 APK 和 SHA-256 校验文件。覆盖安装和系统增强均需原签名配套版本。上方历史包仅用于旧版客户端。
 
-项目采用 [MIT 许可证](LICENSE)。第三方许可见 [licenses](src/main/assets/licenses)。
+项目采用 [MITNC-1.0 许可证](LICENSE)。第三方许可见 [licenses](src/main/assets/licenses)。

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: Chengeeker/LucentUI
-          ref: 9ab8b93c91aabd994c6229913227b6e38388e5a1
+          ref: 7ef74f41f210a05459fab6047bedaee1ec67504f
           path: .lucent
           sparse-checkout: lucent-ui
           persist-credentials: false
